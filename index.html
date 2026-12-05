@@ -178,7 +178,7 @@
           <span class="sidebar-label truncate">Tambah Motor</span>
         </button>
 
-        <button onclick="openServiceModal(); toggleMobileSidebar(false);" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-cyber-cyan hover:bg-cyan-400 text-black font-bold text-xs shadow-sm shadow-cyber-cyan/25 transition" title="Catat Riwayat Service">
+        <button onclick="openServiceModal(); toggleMobileSidebar(false);" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-cyber-cyan hover:bg-cyan-400 text-black font-bold text-xs shadow-sm shadow-cyber-cyan/25 transition" title="Catat Riwayat Service / Kendala">
           <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label truncate">Catat Service</span>
         </button>
@@ -552,13 +552,13 @@
     </div>
   </div>
 
-  <!-- MODAL FORM: CATAT SERVICE -->
+  <!-- MODAL FORM: CATAT SERVICE / KENDALA -->
   <div id="modalService" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
     <div class="bg-white dark:bg-[#0a0d14] border border-slate-200 dark:border-white/15 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
       <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
         <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="wrench" class="w-4 h-4 text-cyber-cyan"></i>
-          <span>Catat Riwayat Service Motor</span>
+          <span>Catat Riwayat Service / Perbaikan</span>
         </h3>
         <button onclick="closeServiceModal()" class="text-slate-400 hover:text-slate-900 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
@@ -566,7 +566,7 @@
       <form id="formService" onsubmit="saveServiceData(event)" class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm">
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Pilih Motor Armada (Berdasarkan PJ) *</label>
-          <select id="serviceMotorSelect" required class="w-full bg-slate-50 dark:bg-[#030508] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 focus:border-cyber-cyan focus:outline-none"></select>
+          <select id="serviceMotorSelect" onchange="handleServiceMotorChange()" required class="w-full bg-slate-50 dark:bg-[#030508] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 focus:border-cyber-cyan focus:outline-none"></select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -582,7 +582,7 @@
 
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Jenis Service / Penggantian Sparepart *</label>
-          <input type="text" id="serviceJenis" required placeholder="Ganti Oli, Ganti Aki GS, Busi, Kampas Rem" class="w-full bg-slate-50 dark:bg-[#030508] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 focus:border-cyber-cyan focus:outline-none" />
+          <input type="text" id="serviceJenis" required placeholder="Ganti Oli, Ganti Aki GS, Tambal Ban, Kampas Rem" class="w-full bg-slate-50 dark:bg-[#030508] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 focus:border-cyber-cyan focus:outline-none" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -599,13 +599,18 @@
           </div>
         </div>
 
-        <div class="p-3 bg-cyber-cyan/10 border border-cyber-cyan/25 rounded-xl text-[11px] text-sky-800 dark:text-cyan-200">
-          Menyimpan riwayat servis otomatis mengubah status reminder motor menjadi <strong>Aman</strong> dan mereset jadwal berikutnya sesuai siklus motor.
-        </div>
+        <!-- OPSI PEMISAHAN JADWAL RUTIN VS PERBAIKAN KENDALA -->
+        <label class="flex items-start gap-2.5 p-3 bg-cyber-cyan/10 border border-cyber-cyan/25 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkResetSchedule" checked class="mt-0.5 w-4 h-4 accent-cyber-cyan rounded" />
+          <div class="text-[11px] text-sky-900 dark:text-cyan-200 leading-relaxed">
+            <strong>Reset jadwal servis rutin berikutnya</strong><br/>
+            <span class="opacity-80">Hilangkan centang jika ini hanya perbaikan kendala mendadak agar tanggal servis rutin bulanannya tetap utuh.</span>
+          </div>
+        </label>
 
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeServiceModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-semibold rounded-xl transition">Batal</button>
-          <button type="submit" class="px-5 py-2.5 bg-cyber-cyan hover:bg-cyan-400 text-black font-bold rounded-xl transition">Simpan & Reset Jadwal</button>
+          <button type="submit" class="px-5 py-2.5 bg-cyber-cyan hover:bg-cyan-400 text-black font-bold rounded-xl transition">Simpan Riwayat</button>
         </div>
       </form>
     </div>
@@ -1623,7 +1628,17 @@
       }
     }
 
-    // MODAL SERVICE
+    // MODAL SERVICE / PERBAIKAN KENDALA
+    function handleServiceMotorChange() {
+      const motorId = document.getElementById("serviceMotorSelect").value;
+      const motor = armadaList.find(m => m.id === motorId);
+      const chkReset = document.getElementById("chkResetSchedule");
+      if (motor && chkReset) {
+        // Jika motor sedang Kendala Darurat, default checkbox reset jadwal tidak dicentang
+        chkReset.checked = motor.status !== "Kendala Darurat";
+      }
+    }
+
     function openServiceModal() {
       if (armadaList.length === 0) {
         alert("Silakan masukkan minimal 1 data motor armada terlebih dahulu.");
@@ -1634,12 +1649,14 @@
       armadaList.forEach(m => {
         const opt = document.createElement("option");
         opt.value = m.id;
-        opt.innerText = `${m.pengguna} — ${m.nama} (${m.plat})`;
+        const badgeTxt = m.status === "Kendala Darurat" ? " [🚨 DARURAT]" : "";
+        opt.innerText = `${m.pengguna} — ${m.nama} (${m.plat})${badgeTxt}`;
         select.appendChild(opt);
       });
 
       document.getElementById("formService").reset();
       document.getElementById("serviceTgl").value = new Date().toISOString().split('T')[0];
+      handleServiceMotorChange();
       document.getElementById("modalService").classList.remove("hidden");
       lucide.createIcons();
     }
@@ -1655,6 +1672,8 @@
       if (!motor) return;
 
       const tglServis = document.getElementById("serviceTgl").value;
+      const resetSchedule = document.getElementById("chkResetSchedule").checked;
+
       const serviceObj = {
         id: "srv_" + Date.now(),
         motorId: motor.id,
@@ -1668,10 +1687,13 @@
         archived: false
       };
 
-      const interval = Number(motor.interval) || 60;
-      const nextDate = new Date(new Date(tglServis).getTime() + interval * 24 * 60 * 60 * 1000);
-      motor.servisTerakhir = tglServis;
-      motor.jadwalBerikutnya = nextDate.toISOString().split('T')[0];
+      if (resetSchedule) {
+        const interval = Number(motor.interval) || 60;
+        const nextDate = new Date(new Date(tglServis).getTime() + interval * 24 * 60 * 60 * 1000);
+        motor.servisTerakhir = tglServis;
+        motor.jadwalBerikutnya = nextDate.toISOString().split('T')[0];
+      }
+
       motor.status = "Aman";
       motor.keterangan = String(motor.keterangan || "").replace(/^\[DARURAT\][^|]*(\|\s*)?/, "").trim() || motor.keterangan;
 
@@ -1680,8 +1702,8 @@
       populateYearFilterOptions();
       closeServiceModal();
       renderCurrentTab();
-      showToast("Riwayat servis disimpan & jadwal berikutnya di-reset!", "success");
-      postToCloud({ apiAction: "saveService", service: serviceObj });
+      showToast(resetSchedule ? "Riwayat servis disimpan & jadwal rutin di-reset!" : "Perbaikan kendala dicatat (jadwal rutin tetap utuh)!", "success");
+      postToCloud({ apiAction: "saveService", service: serviceObj, resetSchedule: resetSchedule });
     }
 
     function deleteService(id) {
